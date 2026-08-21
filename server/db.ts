@@ -1,0 +1,20 @@
+import { desc, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/mysql2";
+import { InsertLead, InsertTransaction, InsertUser, leads, transactions, users } from "../drizzle/schema";
+import { calculateNetContribution, LeadStatus } from "./business";
+import { ENV } from "./_core/env";
+
+let _db: ReturnType<typeof drizzle> | null = null;
+export async function getDb() { if (!_db && process.env.DATABASE_URL) { try { _db = drizzle(process.env.DATABASE_URL); } catch { _db = null; } } return _db; }
+export async function upsertUser(user: InsertUser): Promise<void> { const db = await getDb(); if (!db) return; const values: InsertUser = { openId:user.openId, name:user.name ?? null, email:user.email ?? null, loginMethod:user.loginMethod ?? null, lastSignedIn:new Date(), role:user.role ?? (user.openId===ENV.ownerOpenId ? "admin" : "user") }; await db.insert(users).values(values).onDuplicateKeyUpdate({set:{name:values.name,email:values.email,loginMethod:values.loginMethod,lastSignedIn:new Date(),role:values.role}}); }
+export async function getUserByOpenId(openId:string) { const db=await getDb(); if(!db) return undefined; const rows=await db.select().from(users).where(eq(users.openId,openId)).limit(1); return rows[0]; }
+export async function createLead(input: Pick<InsertLead,"businessName"|"contactEmail"|"phone"|"bottleneck">) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); await db.insert(leads).values(input); return {businessName:input.businessName}; }
+export async function listLeads() { const db=await getDb(); if(!db) return []; return db.select().from(leads).orderBy(desc(leads.createdAt)); }
+export async function updateLead(id:number,input:Pick<InsertLead,"businessName"|"contactEmail"|"phone"|"bottleneck">) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); await db.update(leads).set(input).where(eq(leads.id,id)); return {success:true}; }
+export async function updateLeadStatus(id:number,status:LeadStatus) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); await db.update(leads).set({status}).where(eq(leads.id,id)); return {success:true}; }
+export async function deleteLead(id:number) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); await db.delete(transactions).where(eq(transactions.leadId,id)); await db.delete(leads).where(eq(leads.id,id)); return {success:true}; }
+type TransactionInput = Pick<InsertTransaction,"leadId"|"tier"|"grossCents"|"platformFeeCents"|"taxCents"|"deliveryCostCents"|"refundCents"|"paymentDate"|"notes">;
+export async function createTransaction(input:TransactionInput) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); const normalized={...input,platformFeeCents:input.platformFeeCents ?? 0,taxCents:input.taxCents ?? 0,deliveryCostCents:input.deliveryCostCents ?? 0,refundCents:input.refundCents ?? 0}; const netContributionCents=calculateNetContribution(normalized); await db.insert(transactions).values({...normalized,netContributionCents}); return {success:true,netContributionCents}; }
+export async function listTransactions() { const db=await getDb(); if(!db) return []; return db.select().from(transactions).orderBy(desc(transactions.paymentDate)); }
+export async function updateTransaction(id:number,input:TransactionInput) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); const normalized={...input,platformFeeCents:input.platformFeeCents ?? 0,taxCents:input.taxCents ?? 0,deliveryCostCents:input.deliveryCostCents ?? 0,refundCents:input.refundCents ?? 0}; const netContributionCents=calculateNetContribution(normalized); await db.update(transactions).set({...normalized,netContributionCents}).where(eq(transactions.id,id)); return {success:true,netContributionCents}; }
+export async function deleteTransaction(id:number) { const db=await getDb(); if(!db) throw new Error("Database unavailable"); await db.delete(transactions).where(eq(transactions.id,id)); return {success:true}; }
