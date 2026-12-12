@@ -47,10 +47,11 @@ export const clinicRouter = router({
     submit: publicProcedure.input(leadInput).mutation(async ({ input }) => {
       enforceNoPatientData(input.bottleneck);
       const lead = await db.createLead(input);
+      // Persistence succeeded. A delivery failure must not invite a duplicate submission.
       const notified = await notifyOwner({
-        title: `New Clinic Automation Sprint lead: ${input.businessName}`,
-        content: `Business: ${input.businessName}\nEmail: ${input.contactEmail}\nPhone: ${input.phone}\nOperational bottleneck: ${input.bottleneck}\n\nThis form does not accept patient data.`,
-      });
+        title: "New Clinic Automation Sprint inquiry",
+        content: "Open the owner dashboard to review the saved inquiry.",
+      }).catch(() => false);
       return { lead, notified };
     }),
     list: adminProcedure.query(() => db.listLeads()),
