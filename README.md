@@ -1,5 +1,7 @@
 # Clinic Automation Sprint
 
+[Check the dashboard](#local-checks) · [Run a fictional inquiry](#acceptance-run)
+
 A single-owner business inquiry and follow-up dashboard. Use fictional operational requests during evaluation. Do not collect patient details, medical history or clinical records.
 
 ## Local checks
