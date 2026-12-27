@@ -4,6 +4,18 @@
 
 A single-owner business inquiry and follow-up dashboard. Use fictional operational requests during evaluation. Do not collect patient details, medical history or clinical records.
 
+## Test a follow-up without patient data
+
+```mermaid
+flowchart LR
+    A["Sample inquiry"] --> B["Owner review"] --> C["Contacted"]
+    C --> D["Count and time"]
+    style A fill:#16324f,stroke:#16324f,color:#fff
+    style C fill:#d1fae5,stroke:#0f766e,color:#134e4a
+```
+
+In the sandbox below, enter “Do you offer Saturday appointments?” Mark it contacted, reload and look for exactly one record. Repeat with nine different inquiries before comparing the median time with a manual run.
+
 ## Local checks
 
 Use Node 22 and pnpm 10.4.1. Run these checks from a clean checkout with no production credentials.
