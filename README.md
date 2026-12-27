@@ -4,6 +4,10 @@
 
 A single-owner business inquiry and follow-up dashboard. Use fictional operational requests during evaluation. Do not collect patient details, medical history or clinical records.
 
+![Clinic Automation Sprint public landing page showing the service overview and workflow inquiry entry point](docs/previews/overview.jpg)
+
+*Public landing page captured locally. Open the workflow inquiry form to review its fields. Use fictional operational details only.*
+
 ## Test a follow-up without patient data
 
 ```mermaid
